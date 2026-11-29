@@ -165,6 +165,8 @@ reminders.forEach(item => {
 
 // Meminta izin notifikasi saat pengguna menekan formulir
 document.addEventListener('click', function(event) {
+  if (!('Notification' in window)) return;
+
   if (
     event.target.closest('#notifyForm, #medForm') &&
     Notification.permission === 'default'
