@@ -99,6 +99,75 @@ $('#importOldData').addEventListener('click',async()=>{const oldUser=localStorag
 $('#deleteData').addEventListener('click',async()=>{if(!confirm('Hapus seluruh data pemantauan dari akun online ini? Tindakan tidak dapat dibatalkan. Unduh backup terlebih dahulu bila diperlukan.'))return;data=blankData();const ok=await saveCloudData(false);if(ok){render();drawChart();toast('Seluruh data akun berhasil dihapus.')}else toast('Penghapusan belum tersinkron. Periksa koneksi.')});
 window.addEventListener('resize',()=>{if($('#dashboard').classList.contains('active')&&data)drawChart()});
 async function init(){if(!window.supabase?.createClient){showAuth('Library Supabase tidak berhasil dimuat. Pastikan internet aktif dan muat ulang halaman.');return}supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);try{const {data:result,error}=await supabaseClient.auth.getSession();if(error)throw error;if(result.session)await startApp(result.session);else showAuth()}catch(error){console.error(error);showAuth('Tidak dapat menghubungi Supabase: '+(error.message||'Periksa koneksi.'))}}
+
+// ===== PENGINGAT OTOMATIS TENSICARE =====
+function checkTensicareReminders() {
+  if (!data || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2, '0') + ':' +
+               now.getMinutes().toString().padStart(2, '0');
+
+  const today = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0');
+
+  const reminders = [];
+
+  (data.notifications || []).forEach(item => {
+    if (item.time === time && item.freq === 'Harian') {
+      reminders.push({
+        id: item.id,
+        title: item.type,
+        body: 'Waktunya menjalankan pengingat kesehatan.'
+      });
+    }
+  });
+
+  (data.meds || []).forEach(item => {
+    if (
+      item.time === time &&
+      (!item.start || item.start <= today)
+    ) {
+      reminders.push({
+        id: item.id,
+        title: 'Waktunya Minum Obat',
+        body: (item.name || 'Obat') +
+          (item.dose ? ' - ' + item.dose : '')
+      });
+    }
+  });
+
+  reminders.forEach(item => {
+    const key = 'tensicare_' + today + '_' + item.id;
+
+    if (localStorage.getItem(key)) return;
+
+    try {
+      new Notification('TENSICARE - ' + item.title, {
+        body: item.body
+      });
+      localStorage.setItem(key, '1');
+    } catch (error) {
+      console.error('Notifikasi gagal:', error);
+    }
+  });
+}
+
+// Meminta izin notifikasi saat pengguna menekan formulir
+document.addEventListener('click', function(event) {
+  if (
+    event.target.closest('#notifyForm, #medForm') &&
+    Notification.permission === 'default'
+  ) {
+    Notification.requestPermission();
+  }
+});
+
+// Periksa jadwal setiap 10 detik
+setInterval(checkTensicareReminders, 10000);
+
 init();
 })();
 </script>
@@ -118,5 +187,6 @@ init();
     });
   }
   </script>
+
 </body>
 </html>
