@@ -139,21 +139,28 @@ function checkTensicareReminders() {
     }
   });
 
-  reminders.forEach(item => {
-    const key = 'tensicare_' + today + '_' + item.id;
+  
+reminders.forEach(item => {
+  const key = 'tensicare_' + today + '_' + item.id;
 
-    if (localStorage.getItem(key)) return;
+  if (localStorage.getItem(key)) return;
 
-    try {
-      new Notification('TENSICARE - ' + item.title, {
-        body: item.body
-      });
-      localStorage.setItem(key, '1');
-    } catch (error) {
-      console.error('Notifikasi gagal:', error);
-    }
-  });
-}
+  localStorage.setItem(key, '1');
+
+  navigator.serviceWorker.ready
+    .then(function(registration) {
+      return registration.showNotification(
+        'TENSICARE - ' + item.title,
+        {
+          body: item.body
+        }
+      );
+    })
+    .catch(function(error) {
+      localStorage.removeItem(key);
+      console.error('Notifikasi Android gagal:', error);
+    });
+});
 
 // Meminta izin notifikasi saat pengguna menekan formulir
 document.addEventListener('click', function(event) {
