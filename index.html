@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#142d48">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#142d48">
@@ -100,5 +102,21 @@ async function init(){if(!window.supabase?.createClient){showAuth('Library Supab
 init();
 })();
 </script>
+  
+  <!-- Kode website yang sudah ada -->
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js')
+        .then(function(registration) {
+          console.log('TENSICARE Service Worker aktif:', registration.scope);
+        })
+        .catch(function(error) {
+          console.error('Service Worker gagal:', error);
+        });
+    });
+  }
+  </script>
 </body>
 </html>
